@@ -248,6 +248,34 @@ class TestTokenizers(unittest.TestCase):
         )
         self.assertEqual(out, expected)
 
+    def test_deepseek_v32_developer_message(self):
+        # A developer message before the last user message used to be
+        # dropped by drop_thinking_messages, which then crashed rendering.
+        conversations = [
+            [
+                {"role": "developer", "content": "Be brief."},
+                {"role": "user", "content": "Hi"},
+            ],
+            [
+                {"role": "developer", "content": "Be brief."},
+                {"role": "user", "content": "Hi"},
+                {"role": "assistant", "content": "Hello", "reasoning_content": "Hm"},
+                {"role": "user", "content": "Bye"},
+            ],
+        ]
+        for messages in conversations:
+            expected = deepseek_v32.apply_chat_template(
+                messages,
+                enable_thinking=True,
+                add_generation_prompt=True,
+                drop_thinking=False,
+            )
+            out = deepseek_v32.apply_chat_template(
+                messages, enable_thinking=True, add_generation_prompt=True
+            )
+            self.assertEqual(out, expected)
+            self.assertIn("Be brief.", out)
+
 
 if __name__ == "__main__":
     unittest.main()

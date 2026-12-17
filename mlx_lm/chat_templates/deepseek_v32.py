@@ -292,15 +292,13 @@ def drop_thinking_messages(
         find_last_user_index(messages) if last_user_idx is None else last_user_idx
     )
     for idx, msg in enumerate(messages):
-        role = msg.get("role")
-        if role in ["user", "system", "tool"] or idx >= last_user_idx:
-            messages_wo_thinking.append(msg)
-            continue
-
-        elif role == "assistant":
-            msg_wo_thinking = copy.copy(msg)
-            msg_wo_thinking.pop("reasoning_content", None)
-            messages_wo_thinking.append(msg_wo_thinking)
+        # Only strip reasoning from earlier assistant turns. Every other
+        # message (including developer messages) is kept, so the result has
+        # the same length and indices as the input.
+        if msg.get("role") == "assistant" and idx < last_user_idx:
+            msg = copy.copy(msg)
+            msg.pop("reasoning_content", None)
+        messages_wo_thinking.append(msg)
 
     return messages_wo_thinking
 
